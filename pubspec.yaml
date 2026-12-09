@@ -28,6 +28,8 @@ dependencies:
   fluttertoast: ^8.2.8
   # System browser network engine (Cronet) so DNS/proxy behave like Chrome
   cronet_http: ^1.3.4
+  # System WebView (Chrome engine) shell
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
