@@ -14,6 +14,8 @@ jobs:
           channel: 'stable'
       - run: flutter pub get
       - run: flutter analyze
+      - run: flutter create --platforms=android,ios .
+      - run: git checkout -- lib/ pubspec.yaml analysis_options.yaml .gitignore || true
       - run: dart run flutter_launcher_icons
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
