@@ -190,7 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         if (_channels.isNotEmpty)
           DropdownButtonFormField<String>(
-            value: _channelName,
+            initialValue: _channelName,
             decoration: const InputDecoration(
               labelText: 'Upload channel',
               border: OutlineInputBorder(),
