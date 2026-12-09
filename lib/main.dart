@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/api_client.dart';
-import 'home_screen.dart';
+import 'screens/home_screen.dart';
+import 'services/api_client.dart';
 
 /// App entry. Brand: violet → blue gradient (matches assets/icon.png).
 void main() {
