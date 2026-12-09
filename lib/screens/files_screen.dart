@@ -20,7 +20,7 @@ class _FilesScreenState extends State<FilesScreen> {
   bool _loading = true;
   String _search = '';
   String _fileType = '';
-  String _dir = '';
+  final String _dir = '';
 
   @override
   void initState() {
