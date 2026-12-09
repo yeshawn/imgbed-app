@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cronet_http/cronet_http.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/imgbed_file.dart';
@@ -14,26 +16,51 @@ import '../models/imgbed_file.dart';
 /// No credentials are ever written to disk by this class except the
 /// server URL (SharedPreferences) — the password is held only for the
 /// duration of the login call.
+///
+/// Networking goes through Cronet (Chrome's network engine) on Android
+/// instead of Dart's socket HttpClient, so DNS resolution and proxy
+/// handling behave like the system browser. On a phone whose system DNS
+/// cannot resolve the server hostname, the socket client fails with
+/// "Failed host lookup" while the browser works — Cronet fixes that.
+/// The embedded Cronet build is used (see workflow dart-define
+/// cronetHttpNoPlay), so no Google Play Services are needed.
+http.Client createHttpClient() {
+  if (Platform.isAndroid) {
+    final engine = CronetEngine.build(
+      cacheMode: CacheMode.memory,
+      cacheMaxSize: 2 * 1024 * 1024,
+      userAgent: 'ImgBedApp/0.1 (Flutter)',
+    );
+    return CronetClient.fromCronetEngine(engine, closeEngine: true);
+  }
+  return IOClient(HttpClient()..userAgent = 'ImgBedApp/0.1 (Flutter)');
+}
+
 class ImgBedApi {
-  static const String defaultBaseUrl = 'https://cf-imgbed-8i5.pages.dev';
+  static const String defaultBaseUrl =
+      'https://imgbed.austinmillervance.de5.net';
   static const String _baseUrlKey = 'imgbed_base_url';
 
-  final http.Client _http = http.Client();
+  final http.Client _http;
   String baseUrl;
   String? _cookie; // "admin_session=..."
 
-  ImgBedApi({this.baseUrl = defaultBaseUrl});
+  ImgBedApi({this.baseUrl = defaultBaseUrl, http.Client? client})
+      : _http = client ?? http.Client();
 
   static Future<ImgBedApi> load() async {
     final prefs = await SharedPreferences.getInstance();
     return ImgBedApi(
       baseUrl: prefs.getString(_baseUrlKey) ?? defaultBaseUrl,
+      client: createHttpClient(),
     );
   }
 
   Future<void> saveBaseUrl(String url) async {
     var u = url.trim().replaceAll(RegExp(r'/$'), '');
-    if (!u.contains('://')) u = 'https://$u';
+    if (!u.contains('://')) {
+      u = 'https://$u';
+    }
     baseUrl = u;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_baseUrlKey, baseUrl);
@@ -123,7 +150,7 @@ class ImgBedApi {
     final req = http.MultipartRequest('POST', uri)
       ..headers.addAll(_headers)
       ..files.add(await http.MultipartFile.fromPath('file', file.path));
-    final streamed = await req.send();
+    final streamed = await _http.send(req);
     final body = await streamed.stream.bytesToString();
     if (streamed.statusCode != 200) {
       throw HttpException('Upload failed (${streamed.statusCode}): $body');
@@ -138,7 +165,7 @@ class ImgBedApi {
     final req = http.MultipartRequest('POST', uri)
       ..headers.addAll(_headers)
       ..fields['url'] = url;
-    final streamed = await req.send();
+    final streamed = await _http.send(req);
     final body = await streamed.stream.bytesToString();
     if (streamed.statusCode != 200) {
       throw HttpException('URL upload failed: $body');
@@ -194,7 +221,7 @@ class ImgBedApi {
         ..headers.addAll(_headers)
         ..files.add(http.MultipartFile.fromBytes('file', chunk,
             filename: fileName));
-      final streamed = await req.send();
+      final streamed = await _http.send(req);
       await streamed.stream.bytesToString();
       if (streamed.statusCode != 200) {
         throw HttpException('Chunk $i failed (${streamed.statusCode})');
