@@ -34,7 +34,6 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
       });
     }).catchError((_) {
       if (mounted) setState(() => _loadingTags = false);
-      return <String>[];
     });
   }
 
