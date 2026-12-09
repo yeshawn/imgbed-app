@@ -26,6 +26,8 @@ dependencies:
   url_launcher: ^6.3.0
   # Misc UI
   fluttertoast: ^8.2.8
+  # System browser network engine (Cronet) so DNS/proxy behave like Chrome
+  cronet_http: ^1.3.4
 
 dev_dependencies:
   flutter_test:
