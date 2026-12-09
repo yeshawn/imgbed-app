@@ -28,12 +28,16 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
   void initState() {
     super.initState();
     widget.api.getTags(widget.file.id).then((tags) {
-      if (mounted) setState(() {
-        _tags = tags;
-        _loadingTags = false;
-      });
+      if (mounted) {
+        setState(() {
+          _tags = tags;
+          _loadingTags = false;
+        });
+      }
     }).catchError((_) {
-      if (mounted) setState(() => _loadingTags = false);
+      if (mounted) {
+        setState(() => _loadingTags = false);
+      }
     });
   }
 
@@ -200,11 +204,12 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
                 );
                 if (input == null) return;
                 final tags = input.split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+                final messenger = ScaffoldMessenger.of(context);
                 try {
                   await widget.api.setTags(f.id, tags);
                   setState(() => _tags = tags);
                 } catch (e) {
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Tags failed: $e')));
+                  if (mounted) messenger.showSnackBar(SnackBar(content: Text('Tags failed: $e')));
                 }
               },
             ),
@@ -217,11 +222,12 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
                     try {
                       await widget.api.setListType(f.id, blocked: true);
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to blacklist')));
+                      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('Added to blacklist')));
                     } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed: $e')));
                     }
                   },
                   child: const Text('Blacklist'),
