@@ -32,7 +32,9 @@ class ImgBedApi {
   }
 
   Future<void> saveBaseUrl(String url) async {
-    baseUrl = url.replaceAll(RegExp(r'/$'), '');
+    var u = url.trim().replaceAll(RegExp(r'/$'), '');
+    if (!u.contains('://')) u = 'https://$u';
+    baseUrl = u;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_baseUrlKey, baseUrl);
   }
