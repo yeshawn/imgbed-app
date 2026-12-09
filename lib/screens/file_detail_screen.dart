@@ -190,6 +190,7 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
             trailing: IconButton(
               icon: const Icon(Icons.edit),
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 final ctrl = TextEditingController(text: _tags.join(', '));
                 final input = await showDialog<String>(
                   context: context,
@@ -204,7 +205,6 @@ class _FileDetailScreenState extends State<FileDetailScreen> {
                 );
                 if (input == null) return;
                 final tags = input.split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
-                final messenger = ScaffoldMessenger.of(context);
                 try {
                   await widget.api.setTags(f.id, tags);
                   setState(() => _tags = tags);
