@@ -83,8 +83,14 @@ class ImgBedApi {
   }
 
   Future<bool> checkSession() async {
-    final res = await _http.get(_u('/api/auth/sessionCheck'), headers: _headers);
-    return res.statusCode == 200;
+    try {
+      final res = await _http
+          .get(_u('/api/auth/sessionCheck'), headers: _headers)
+          .timeout(const Duration(seconds: 10));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> logout() async {
