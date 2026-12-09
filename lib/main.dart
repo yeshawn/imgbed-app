@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
-import 'screens/home_screen.dart';
-import 'services/api_client.dart';
-
-/// App entry. Brand: violet → blue gradient (matches assets/icon.png).
+/// ImgBed app — system WebView shell.
+///
+/// The native API client (lib/services/api_client.dart) uses Dart's socket
+/// HttpClient, whose DNS lookups go through the phone's system resolver.
+/// On this phone that resolver cannot resolve the server hostname
+/// ("Failed host lookup") while the browser opens the same site fine,
+/// because the browser (Chrome / Android System WebView) resolves DNS
+/// itself. So the app now loads the site in the Android System WebView
+/// (Chrome's engine), exactly like the browser — same DNS, same proxy
+/// handling. Native screens are kept in lib/screens/ for later use.
 void main() {
   runApp(const ImgBedApp());
 }
@@ -24,43 +31,64 @@ class ImgBedApp extends StatelessWidget {
         ),
         appBarTheme: const AppBarTheme(centerTitle: true),
       ),
-      home: const RootScreen(),
+      home: const WebShell(),
     );
   }
 }
 
-/// Bottom navigation: Upload / Files / Settings.
-/// Login is shown first when there is no admin session.
-class RootScreen extends StatefulWidget {
-  const RootScreen({super.key});
+class WebShell extends StatefulWidget {
+  const WebShell({super.key});
 
   @override
-  State<RootScreen> createState() => _RootScreenState();
+  State<WebShell> createState() => _WebShellState();
 }
 
-class _RootScreenState extends State<RootScreen> {
-  int _index = 0;
-  late final ImgBedApi _api;
-  bool _ready = false;
+class _WebShellState extends State<WebShell> {
+  late final WebViewController _controller;
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    ImgBedApi.load().then((api) {
-      _api = api;
-      setState(() => _ready = true);
-    });
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) {
+            if (mounted) {
+              setState(() => _loading = false);
+            }
+          },
+        ),
+      )
+      ..loadRequest(
+        Uri.parse('https://imgbed.austinmillervance.de5.net/'),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-    return HomeScreen(api: _api, index: _index, onNavigate: (i) {
-      setState(() => _index = i);
-    });
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) {
+          return;
+        }
+        if (await _controller.canGoBack()) {
+          await _controller.goBack();
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Stack(
+            children: [
+              WebViewWidget(controller: _controller),
+              if (_loading)
+                const Center(child: CircularProgressIndicator()),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
